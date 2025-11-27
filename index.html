@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador de Movimiento Rectilíneo Variado</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f0f0f0;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+    }
+
+    .container {
+        width: 70%;
+        background: white;
+        margin-top: 40px;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0px 4px 16px rgba(0,0,0,0.15);
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .control {
+        margin-bottom: 15px;
+        font-size: 18px;
+    }
+
+    input[type=range] {
+        width: 100%;
+    }
+
+    .buttons {
+        display: flex;
+        gap: 15px;
+        margin: 20px 0;
+    }
+
+    .buttons button {
+        padding: 10px 20px;
+        border: none;
+        background: #007bff;
+        color: white;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .buttons button:hover {
+        background: #005fcc;
+    }
+
+    canvas {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #ccc;
+        margin-top: 10px;
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Simulador de Movimiento Rectilíneo Variado (MRV)</h1>
+
+    <div class="control">
+        Velocidad Inicial (m/s): <span id="v0Val">0</span>
+        <input type="range" id="v0" min="0" max="40" value="0">
+    </div>
+
+    <div class="control">
+        Aceleración (m/s²): <span id="aVal">2</span>
+        <input type="range" id="a" min="-10" max="10" value="2">
+    </div>
+
+    <div class="buttons">
+        <button id="startBtn">Iniciar</button>
+        <button id="pauseBtn">Pausar</button>
+        <button id="resetBtn">Reiniciar</button>
+    </div>
+
+    <canvas id="simCanvas" width="900" height="250"></canvas>
+</div>
+
+<script>
+// === Referencias ===
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+const v0Input = document.getElementById("v0");
+const aInput = document.getElementById("a");
+const v0Val = document.getElementById("v0Val");
+const aVal = document.getElementById("aVal");
+const startBtn = document.getElementById("startBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const resetBtn = document.getElementById("resetBtn");
+
+let v0 = parseFloat(v0Input.value);
+let a = parseFloat(aInput.value);
+let t = 0;
+let running = false;
+let lastTime = null;
+
+const pxPerMeter = 10;
+const leftMargin = 50;
+
+// === Actualizar valores UI ===
+function updateValues() {
+    v0Val.textContent = v0;
+    aVal.textContent = a;
+}
+
+v0Input.addEventListener("input", () => {
+    v0 = parseFloat(v0Input.value);
+    updateValues();
+});
+
+aInput.addEventListener("input", () => {
+    a = parseFloat(aInput.value);
+    updateValues();
+});
+
+// === Botones ===
+startBtn.onclick = () => { running = true; lastTime = null; };
+pauseBtn.onclick = () => { running = false; };
+resetBtn.onclick = () => { running = false; t = 0; draw(); };
+
+// === Física ===
+function motion(time) {
+    const x = v0 * time + 0.5 * a * time * time;
+    const v = v0 + a * time;
+    return { x, v };
+}
+
+// === Dibujo del canvas ===
+function drawTrack() {
+    ctx.strokeStyle = "#bbb";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(leftMargin, canvas.height * 0.7);
+    ctx.lineTo(canvas.width - leftMargin, canvas.height * 0.7);
+    ctx.stroke();
+}
+
+function drawBall(px) {
+    const y = canvas.height * 0.7 - 15;
+
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.beginPath();
+    ctx.ellipse(px, y + 22, 20, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#007bff";
+    ctx.beginPath();
+    ctx.arc(px, y, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(px - 6, y - 6, 5, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function drawHUD(time, x, v) {
+    ctx.fillStyle = "#333";
+    ctx.font = "16px Arial";
+    ctx.fillText(`t = ${time.toFixed(2)} s`, 20, 40);
+    ctx.fillText(`x = ${x.toFixed(2)} m`, 150, 40);
+    ctx.fillText(`v = ${v.toFixed(2)} m/s`, 300, 40);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawTrack();
+
+    const { x, v } = motion(t);
+    const px = leftMargin + x * pxPerMeter;
+
+    drawBall(px);
+    drawHUD(t, x, v);
+}
+
+// === Loop de animación ===
+function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+
+    if (running) {
+        t += Math.min(dt, 0.05);
+    }
+
+    draw();
+    requestAnimationFrame(loop);
+}
+
+// Iniciar
+updateValues();
+draw();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
